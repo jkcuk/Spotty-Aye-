@@ -628,6 +628,7 @@
               xc = 2 * a.u - 1,
               xm = 2 * b.u - 1,
               yc = 1 - 2 * a.v,
+              ym = 1 - 2 * b.v,
               delta = xc - xm;
             if (Math.abs(delta) < 0.003) continue;
             const z = s / delta;
@@ -821,6 +822,7 @@
               $("instructions").textContent =
                 "Live measurement stream active. The measurement image and 3D profile update automatically.";
               updateLiveMeasurement();
+              $("dialog").hidden = true;
             } else {
               $("captureButton").hidden = false;
               $("instructions").textContent =
