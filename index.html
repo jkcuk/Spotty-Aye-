@@ -1,197 +1,920 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Projector Profilometry</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta
+      name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure"
+      content="Made with AI"
+    />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Spot the difference</title>
+    <style>
+      /* Global layout */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #10151e;
+        color: #edf3ff;
+        font: 14px system-ui;
+        overflow: hidden;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+      }
+      .pane {
+        position: absolute;
+        background: #10151e;
+        overflow: hidden;
+      }
+      .main {
+        inset: 0;
+        z-index: 0;
+      }
+      .thumb {
+        width: min(29vw, 220px);
+        height: min(22vh, 160px);
+        right: 12px;
+        border: 4px solid #ffd54a;
+        border-radius: 11px;
+        box-shadow: 0 0 20px #ffd54a66;
+        z-index: 20;
+        cursor: pointer;
+      }
+      .thumb[data-slot="0"] {
+        top: 64px;
+      }
+      .thumb[data-slot="1"] {
+        top: calc(76px + min(22vh, 160px));
+      }
+      .tag {
+        position: absolute;
+        top: 7px;
+        left: 7px;
+        background: #10151eea;
+        border: 1px solid #ffd54a;
+        border-radius: 5px;
+        padding: 4px 7px;
+        z-index: 5;
+        font-weight: bold;
+        pointer-events: none;
+      }
+      .main .tag {
+        top: 7px;
+      }
+      #zScaleControl {
+        position: absolute;
+        top: 10px;
+        right: min(250px, calc(29vw + 24px));
+        z-index: 15;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 4px 8px;
+        width: 190px;
+        padding: 8px;
+        background: #111a28e8;
+        border: 1px solid #60738d;
+        border-radius: 6px;
+      }
+      #zScaleControl label {
+        grid-column: 1 / -1;
+      }
+      #zScaleControl input {
+        grid-column: 1;
+        width: 100%;
+        padding: 0;
+      }
+      #zScaleValue {
+        grid-column: 2;
+        min-width: 3.5em;
+        text-align: right;
+      }
+      .pane-actions {
+        position: absolute;
+        top: 7px;
+        right: 7px;
+        z-index: 10;
+      }
+      .pane-actions button {
+        padding: 6px 8px;
+      }
+      .pane img,
+      .pane video,
+      .pane canvas {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      .pane canvas {
+        touch-action: none;
+      }
+      header {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        z-index: 40;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        max-width: calc(100% - 245px);
+      }
+      #settings {
+        position: absolute;
+        bottom: 58px;
+        left: 10px;
+        z-index: 40;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        max-width: calc(100% - 245px);
+      }
+      button,
+      select,
+      input {
+        background: #24344c;
+        color: white;
+        border: 1px solid #60738d;
+        border-radius: 6px;
+        padding: 8px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #385371;
+      }
+      label {
+        background: #172438dd;
+        border-radius: 5px;
+        padding: 3px;
+      }
+      label input {
+        width: 70px;
+        padding: 5px;
+      }
+      #status {
+        position: absolute;
+        z-index: 40;
+        bottom: 8px;
+        left: 8px;
+        right: 8px;
+        background: #111a28e8;
+        padding: 9px;
+        border-radius: 6px;
+      }
+      #dialog {
+        position: absolute;
+        z-index: 50;
+        left: 50%;
+        top: 72px;
+        transform: translateX(-50%);
+        width: min(460px, calc(100vw - 20px));
+        background: #1b2a3d;
+        border: 1px solid #9cb1d1;
+        border-radius: 12px;
+        padding: 18px;
+        box-shadow: 0 10px 40px #000c;
+      }
+      #dialog[hidden] {
+        display: none;
+      }
+      #dialog .row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      #cameraSelect {
+        max-width: 100%;
+      }
+      #liveStreamButton {
+        background: #174f56;
+        border-color: #4fc4c9;
+      }
+      /* Compact layout for small screens */
+      @media (max-width: 600px) {
+        header,
+        #settings {
+          max-width: calc(100% - 135px);
+        }
+        .thumb {
+          width: 125px;
+          height: 100px;
+        }
+        .thumb[data-slot="0"] {
+          top: 105px;
+        }
+        .thumb[data-slot="1"] {
+          top: 217px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Primary visualization and source-image thumbnails -->
+    <div id="stage">
+      <div class="pane main" data-kind="model">
+        <canvas id="modelCanvas"></canvas>
+        <span class="tag">3D depth profile</span>
+        <div id="zScaleControl">
+          <label for="zScaleRange">Z scale</label>
+          <input
+            id="zScaleRange"
+            type="range"
+            min="0.1"
+            max="5"
+            step="0.1"
+            value="1"
+          />
+          <output id="zScaleValue" for="zScaleRange">1.0x</output>
+        </div>
+      </div>
+      <div class="pane thumb" data-kind="calibration" data-slot="0">
+        <img
+          id="calImg"
+          src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiB2aWV3Qm94PSIwIDAgODAwIDU2MCI+PGRlZnM+PGZpbHRlciBpZD0iZ2xvdyIgeD0iLTE1MCUiIHk9Ii0xNTAlIiB3aWR0aD0iNDAwJSIgaGVpZ2h0PSI0MDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyIiByZXN1bHQ9ImIiLz48ZmVNZXJnZT48ZmVNZXJnZU5vZGUgaW49ImIiLz48ZmVNZXJnZU5vZGUgaW49IlNvdXJjZUdyYXBoaWMiLz48L2ZlTWVyZ2U+PC9maWx0ZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiBmaWxsPSIjMDgwYjEyIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEzMCIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTkwIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyNTAiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzcwIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MzAiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTUwIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2MTAiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY3MCIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzMwIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEzMCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE5MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM3MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQzMCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU1MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjYxMCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY3MCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjczMCIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTMwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTkwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjUwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzEwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzcwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDMwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDkwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTUwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjEwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjcwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzMwIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxOTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyNTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzMTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0OTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1NTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2MTAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MzAiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEzMCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE5MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM3MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQzMCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU1MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjYxMCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY3MCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjczMCIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTMwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTkwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjUwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzEwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzcwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDMwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDkwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTUwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjEwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjcwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzMwIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxOTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyNTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzMTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0OTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1NTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2MTAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MzAiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjEzMCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE5MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI1MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjMxMCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM3MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQzMCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ5MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU1MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjYxMCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY3MCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjczMCIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjwvc3ZnPg=="
+          alt="Calibration spots"
+        />
+        <span class="tag">Calibration</span>
+        <div class="pane-actions" data-actions-for="calibration"></div>
+      </div>
+      <div class="pane thumb" data-kind="measurement" data-slot="1">
+        <img
+          id="measImg"
+          src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiB2aWV3Qm94PSIwIDAgODAwIDU2MCI+PGRlZnM+PGZpbHRlciBpZD0iZ2xvdyIgeD0iLTE1MCUiIHk9Ii0xNTAlIiB3aWR0aD0iNDAwJSIgaGVpZ2h0PSI0MDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyIiByZXN1bHQ9ImIiLz48ZmVNZXJnZT48ZmVNZXJnZU5vZGUgaW49ImIiLz48ZmVNZXJnZU5vZGUgaW49IlNvdXJjZUdyYXBoaWMiLz48L2ZlTWVyZ2U+PC9maWx0ZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiBmaWxsPSIjMDgwYjEyIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjkyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDcyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTkyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxNzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyOTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0NzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjkyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDcyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTkyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxNzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyOTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0NzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjwvc3ZnPg=="
+          alt="Measurement spots"
+        />
+        <span class="tag">Measurement</span>
+        <div class="pane-actions" data-actions-for="measurement"></div>
+      </div>
+    </div>
+    <!-- Reconstruction parameters -->
+    <div id="settings">
+      <label>
+        Max features
+        <input
+          id="featureCount"
+          type="number"
+          min="10"
+          max="2000"
+          value="1000"
+        />
+      </label>
+    </div>
+    <!-- Analysis status -->
+    <div id="status" role="status">Initializing reconstruction...</div>
+    <!-- Image and camera input dialog -->
+    <div id="dialog" hidden>
+      <h3 id="dialogTitle"></h3>
+      <p id="instructions"></p>
+      <label
+        >Camera
+        <select id="cameraSelect"></select
+      ></label>
+      <div class="row">
+        <button id="loadButton">Load image</button
+        ><button id="cameraButton">Take photo</button
+        ><button id="liveStreamButton" hidden>Use live stream</button
+        ><button id="captureButton" hidden>Capture</button
+        ><button id="cancelButton">Cancel</button>
+      </div>
+    </div>
+    <input id="fileInput" type="file" accept="image/*" hidden />
+    <script>
+      (() => {
+        "use strict";
 
-<script async src="https://docs.opencv.org/4.x/opencv.js"></script>
+        // Shared DOM helpers and application state.
+        const $ = (id) => document.getElementById(id),
+          stage = $("stage"),
+          kinds = ["model", "calibration", "measurement"];
+        let main = "model",
+          current = "calibration",
+          stream = null,
+          video = null,
+          live = false,
+          points = [],
+          matched = [],
+          detected = { calibration: [], measurement: [] },
+          yaw = -0.35,
+          pitch = 0.3,
+          zoom = 1,
+          zScale = 1,
+          drag = null,
+          synthetic = true,
+          liveMeasurement = false,
+          liveSourceMode = "photo",
+          liveMeasurementTimer = null;
+        const images = { calibration: $("calImg"), measurement: $("measImg") },
+          sources = { calibration: null, measurement: null };
+        const model = $("modelCanvas"),
+          ctx = model.getContext("2d");
+        const say = (s) => ($("status").textContent = s);
+        const sourceButtons = {
+          calibration: document.createElement("button"),
+          measurement: document.createElement("button"),
+        };
+        sourceButtons.calibration.id = "calButton";
+        sourceButtons.calibration.textContent = "Source";
+        sourceButtons.measurement.id = "measureButton";
+        sourceButtons.measurement.textContent = "Source";
 
-<style>
-body{margin:0;overflow:hidden;background:#000;color:#fff;font-family:Arial}
-#ui{position:absolute;left:10px;top:10px;z-index:20;background:rgba(0,0,0,.7);padding:10px;border-radius:8px}
-#videoPanel{position:absolute;right:10px;bottom:10px;width:320px;height:240px;border:2px solid white;z-index:30}
-#video,#overlay{position:absolute;width:100%;height:100%}
-button{padding:8px;margin-right:4px}
-</style>
-</head>
-<body>
-<div id="ui">
-<button id="calibrate">Calibrate</button>
-<button id="profile">Profilometry</button>
-<div id="status">Loading...</div>
-</div>
-<div id="videoPanel">
-<video id="video" autoplay playsinline></video>
-<canvas id="overlay"></canvas>
-</div>
+        // Keep each source button inside the pane that shows that source.
+        function placeSourceButtons() {
+          for (const kind of ["calibration", "measurement"]) {
+            const pane = stage.querySelector('[data-kind="' + kind + '"]');
+            pane
+              .querySelector(".pane-actions")
+              .appendChild(sourceButtons[kind]);
+          }
+        }
 
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.163/build/three.module.js';
+        // Swap a thumbnail with the full-size model pane.
+        function swap(kind) {
+          if (kind === main) return;
+          main = kind;
+          const rest = kinds.filter((k) => k !== main);
+          for (const k of kinds) {
+            const el = stage.querySelector('[data-kind="' + k + '"]');
+            el.className = "pane " + (k === main ? "main" : "thumb");
+            if (k === main) el.removeAttribute("data-slot");
+            else {
+              el.dataset.slot = rest.indexOf(k);
+              stage.appendChild(el);
+            }
+          }
+          placeSourceButtons();
+          paint();
+        }
+        stage.addEventListener("click", (e) => {
+          const el = e.target.closest(".pane.thumb");
+          if (el) swap(el.dataset.kind);
+        });
 
-const status=document.getElementById('status');
-const video=document.getElementById('video');
-const overlay=document.getElementById('overlay');
-const octx=overlay.getContext('2d');
+        // Project reconstructed 3D points onto the model canvas.
+        function paint() {
+          const r = model.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const d = Math.min(devicePixelRatio || 1, 2),
+            w = r.width,
+            h = r.height;
+          model.width = Math.round(w * d);
+          model.height = Math.round(h * d);
+          ctx.setTransform(d, 0, 0, d, 0, 0);
+          ctx.fillStyle = "#10151e";
+          ctx.fillRect(0, 0, w, h);
+          if (!points.length) {
+            ctx.fillStyle = "#b6d1e5";
+            ctx.textAlign = "center";
+            ctx.fillText(
+              "No reconstructable feature correspondences",
+              w / 2,
+              h / 2,
+            );
+            return;
+          }
+          const min = [Infinity, Infinity, Infinity],
+            max = [-Infinity, -Infinity, -Infinity];
+          for (const p of points)
+            for (let j = 0; j < 3; j++) {
+              min[j] = Math.min(min[j], p[j]);
+              max[j] = Math.max(max[j], p[j]);
+            }
+          const center = min.map((v, j) => (v + max[j]) / 2),
+            extent = Math.max(
+              1e-6,
+              max[0] - min[0],
+              max[1] - min[1],
+              max[2] - min[2],
+            );
+          const scale = ((Math.min(w, h) * 0.7) / extent) * zoom,
+            cy = Math.cos(yaw),
+            sy = Math.sin(yaw),
+            cp = Math.cos(pitch),
+            sp = Math.sin(pitch);
+          const proj = points.map((p) => {
+            const x = p[0] - center[0],
+              y = p[1] - center[1],
+              z = (p[2] - center[2]) * zScale,
+              a = x * cy + z * sy,
+              b = -x * sy + z * cy;
+            return [
+              w / 2 + a * scale,
+              h / 2 - (y * cp - b * sp) * scale,
+              b * cp + y * sp,
+            ];
+          });
 
-while(!(window.cv && cv.Mat)){
-  await new Promise(r=>setTimeout(r,100));
-}
-status.textContent='OpenCV Ready';
+          // Draw an XYZ coordinate triad in the scene's centered coordinate frame.
+          const axisLength = Math.min(w, h) * 0.12 * Math.sqrt(zoom);
+          const axisOrigin = { x: w / 2, y: h / 2 };
+          const axes = [
+            { label: "X", color: "#ff6767", vector: [1, 0, 0] },
+            { label: "Y", color: "#67d68b", vector: [0, 1, 0] },
+            { label: "Z", color: "#67aaff", vector: [0, 0, zScale] },
+          ];
 
-const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-video.srcObject=stream;
-await video.play();
+          for (const axis of axes) {
+            const [x, y, z] = axis.vector;
+            const a = x * cy + z * sy;
+            const b = -x * sy + z * cy;
+            const endX = axisOrigin.x + a * axisLength;
+            const endY = axisOrigin.y - (y * cp - b * sp) * axisLength;
 
-const capCanvas=document.createElement('canvas');
-const capCtx=capCanvas.getContext('2d');
+            ctx.beginPath();
+            ctx.moveTo(axisOrigin.x, axisOrigin.y);
+            ctx.lineTo(endX, endY);
+            ctx.strokeStyle = axis.color;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
 
-const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.01,100);
-camera.position.z=3;
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-document.body.appendChild(renderer.domElement);
+            ctx.beginPath();
+            ctx.arc(endX, endY, 3.5, 0, 2 * Math.PI);
+            ctx.fillStyle = axis.color;
+            ctx.fill();
 
-const geometry=new THREE.BufferGeometry();
-const points=new THREE.Points(
- geometry,
- new THREE.PointsMaterial({size:0.02,color:0x00ffcc})
-);
-scene.add(points);
+            ctx.font = "bold 14px system-ui";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = axis.color;
+            ctx.fillText(axis.label, endX + 9, endY);
+          }
 
-let calibrationDB=[];
-let profiling=false;
+          for (const [x, y] of proj) {
+            ctx.beginPath();
+            ctx.arc(x, y, Math.max(2, 3.5 * Math.sqrt(zoom)), 0, 2 * Math.PI);
+            ctx.fillStyle = "#55ddff";
+            ctx.fill();
+          }
+        }
+        model.addEventListener("pointerdown", (e) => {
+          drag = [e.clientX, e.clientY];
+          model.setPointerCapture(e.pointerId);
+        });
+        model.addEventListener("pointermove", (e) => {
+          if (!drag) return;
+          yaw += (e.clientX - drag[0]) * 0.008;
+          pitch = Math.max(
+            -1.55,
+            Math.min(1.55, pitch + (e.clientY - drag[1]) * 0.008),
+          );
+          drag = [e.clientX, e.clientY];
+          paint();
+        });
+        model.addEventListener("pointerup", () => (drag = null));
+        model.addEventListener("pointercancel", () => (drag = null));
+        model.addEventListener(
+          "wheel",
+          (e) => {
+            e.preventDefault();
+            zoom = Math.max(
+              0.1,
+              Math.min(12, zoom * Math.exp(-e.deltaY * 0.001)),
+            );
+            paint();
+          },
+          { passive: false },
+        );
+        new ResizeObserver(paint).observe(model);
 
-function capture(){
- capCanvas.width=video.videoWidth;
- capCanvas.height=video.videoHeight;
- capCtx.drawImage(video,0,0);
- return capCtx.getImageData(0,0,capCanvas.width,capCanvas.height);
-}
+        // Generate synthetic calibration and measurement images for the demo.
+        function makeDemo(shift) {
+          const c = document.createElement("canvas");
+          c.width = 800;
+          c.height = 560;
+          const x = c.getContext("2d");
+          x.fillStyle = "#080b12";
+          x.fillRect(0, 0, 800, 560);
+          for (let row = 0; row < 8; row++)
+            for (let col = 0; col < 12; col++) {
+              const cx = 70 + 60 * col + shift,
+                cy = 70 + 60 * row,
+                g = x.createRadialGradient(cx, cy, 0, cx, cy, 11);
+              g.addColorStop(0, "white");
+              g.addColorStop(0.4, "#b4e1ff");
+              g.addColorStop(1, "#b4e1ff00");
+              x.fillStyle = g;
+              x.beginPath();
+              x.arc(cx, cy, 11, 0, 7);
+              x.fill();
+            }
+          return c;
+        }
+        sources.calibration = makeDemo(0);
+        sources.measurement = makeDemo(-18);
+        // Extract bright local maxima after background removal, using adaptive threshold and nonmaximum suppression.
+        function findFeatures(source, maxN) {
+          const w = 400,
+            h = Math.max(32, Math.round((400 * source.height) / source.width)),
+            c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const cx = c.getContext("2d", { willReadFrequently: true });
+          cx.drawImage(source, 0, 0, w, h);
+          const rgba = cx.getImageData(0, 0, w, h).data,
+            gray = new Float32Array(w * h);
+          let sum = 0,
+            sum2 = 0;
+          for (let i = 0; i < gray.length; i++) {
+            const v =
+              (0.299 * rgba[4 * i] +
+                0.587 * rgba[4 * i + 1] +
+                0.114 * rgba[4 * i + 2]) /
+              255;
+            gray[i] = v;
+            sum += v;
+            sum2 += v * v;
+          }
+          const mean = sum / gray.length,
+            sd = Math.sqrt(Math.max(0, sum2 / gray.length - mean * mean)),
+            threshold = Math.max(0.12, mean + 1.4 * sd),
+            candidates = [];
+          for (let y = 4; y < h - 4; y++)
+            for (let x = 4; x < w - 4; x++) {
+              const i = y * w + x,
+                v = gray[i];
+              if (v < threshold) continue;
+              let peak = true;
+              for (let dy = -2; dy <= 2 && peak; dy++)
+                for (let dx = -2; dx <= 2; dx++)
+                  if (gray[(y + dy) * w + x + dx] > v) {
+                    peak = false;
+                    break;
+                  }
+              if (peak) candidates.push({ x, y, score: v });
+            }
+          candidates.sort((a, b) => b.score - a.score);
+          const chosen = [];
+          for (const p of candidates) {
+            if (chosen.length >= maxN) break;
+            if (chosen.some((q) => (q.x - p.x) ** 2 + (q.y - p.y) ** 2 < 36))
+              continue;
+            let mass = 0,
+              xx = 0,
+              yy = 0;
+            for (let dy = -3; dy <= 3; dy++)
+              for (let dx = -3; dx <= 3; dx++) {
+                const v = Math.max(0, gray[(p.y + dy) * w + p.x + dx] - mean);
+                mass += v;
+                xx += (p.x + dx) * v;
+                yy += (p.y + dy) * v;
+              }
+            chosen.push({
+              u: (mass ? xx / mass : p.x) / w,
+              v: (mass ? yy / mass : p.y) / h,
+              score: p.score,
+            });
+          }
+          return chosen.sort((a, b) => a.v - b.v || a.u - b.u);
+        }
+        function matchFeatures(a, b) {
+          if (!a.length || !b.length) return [];
+          const possible = [];
+          for (let i = 0; i < a.length; i++)
+            for (let j = 0; j < b.length; j++) {
+              const dx = a[i].u - b[j].u,
+                dy = a[i].v - b[j].v;
+              if (Math.abs(dx) > 0.32 || Math.abs(dy) > 0.08) continue;
+              possible.push({ i, j, dx, dy });
+            }
+          if (!possible.length) return [];
+          // Estimate common displacement by voting, then choose unique nearest pairs.
+          let best = 0,
+            bestCount = -1;
+          for (let t = -0.3; t <= 0.3; t += 0.004) {
+            let count = 0;
+            for (const p of possible)
+              if (Math.abs(p.dx - t) < 0.008 && Math.abs(p.dy) < 0.012) count++;
+            if (count > bestCount) {
+              bestCount = count;
+              best = t;
+            }
+          }
+          possible.sort(
+            (p, q) =>
+              (p.dx - best) ** 2 * 1 +
+              p.dy ** 2 * 5 -
+              ((q.dx - best) ** 2 + q.dy ** 2 * 5),
+          );
+          const ua = new Set(),
+            ub = new Set(),
+            out = [];
+          for (const p of possible) {
+            if (
+              ua.has(p.i) ||
+              ub.has(p.j) ||
+              Math.abs(p.dx - best) > 0.025 ||
+              Math.abs(p.dy) > 0.025
+            )
+              continue;
+            ua.add(p.i);
+            ub.add(p.j);
+            out.push(p);
+          }
+          return out;
+        }
 
-function detectDotsCV(imageData){
- const src=cv.matFromImageData(imageData);
- const gray=new cv.Mat();
- const blur=new cv.Mat();
- const thresh=new cv.Mat();
- cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
- cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
- cv.adaptiveThreshold(blur,thresh,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,35,-5);
- const labels=new cv.Mat();
- const stats=new cv.Mat();
- const centroids=new cv.Mat();
- const n=cv.connectedComponentsWithStats(thresh,labels,stats,centroids,8,cv.CV_32S);
- const dots=[];
- for(let i=1;i<n;i++){
-  const area=stats.intAt(i,cv.CC_STAT_AREA);
-  if(area<5||area>500) continue;
-  dots.push({x:centroids.doubleAt(i,0),y:centroids.doubleAt(i,1)});
- }
- [src,gray,blur,thresh,labels,stats,centroids].forEach(m=>m.delete());
- return dots;
-}
+        // Convert matched parallax displacements into 3D points.
+        function reconstruct() {
+          const s = 1;
+          points = [];
+          for (const m of matched) {
+            const a = detected.calibration[m.i],
+              b = detected.measurement[m.j],
+              xc = 2 * a.u - 1,
+              xm = 2 * b.u - 1,
+              yc = 1 - 2 * a.v,
+              delta = xc - xm;
+            if (Math.abs(delta) < 0.003) continue;
+            const z = s / delta;
+            if (!Number.isFinite(z) || Math.abs(z) > 1e5) continue;
+            points.push([z * xc, z * yc, z]);
+          }
+          if (points.length > 5) {
+            const zvals = points.map((p) => p[2]).sort((a, b) => a - b),
+              med = zvals[Math.floor(zvals.length / 2)];
+            points = points.filter(
+              (p) => Math.abs(p[2] - med) < Math.max(1, Math.abs(med) * 3),
+            );
+          }
+          paint();
+          say(
+            `${detected.calibration.length} calibration features, ${detected.measurement.length} measurement features, ${matched.length} matches, ${points.length} reconstructed 3D points. Drag to rotate; scroll to zoom.`,
+          );
+        }
 
-function createDescriptor(dot,dots,k=6){
- const n=[];
- for(const d of dots){
-  if(d===dot) continue;
-  const dx=d.x-dot.x, dy=d.y-dot.y;
-  n.push({dist:Math.hypot(dx,dy),angle:Math.atan2(dy,dx)});
- }
- n.sort((a,b)=>a.dist-b.dist);
- const sel=n.slice(0,k);
- if(sel.length===0) return [];
- const d0=sel[0].dist;
- return sel.map(v=>({dist:v.dist/d0,angle:v.angle}));
-}
+        // Overlay detected feature positions on each source image.
+        function drawMarkers(kind) {
+          const source = sources[kind],
+            c = document.createElement("canvas");
+          c.width = source.width;
+          c.height = source.height;
+          const x = c.getContext("2d");
+          x.drawImage(source, 0, 0);
+          x.strokeStyle = kind === "calibration" ? "#00ffad" : "#ffdc42";
+          x.lineWidth = Math.max(2, c.width / 500);
+          for (const p of detected[kind]) {
+            x.beginPath();
+            x.arc(
+              p.u * c.width,
+              p.v * c.height,
+              Math.max(5, c.width / 130),
+              0,
+              7,
+            );
+            x.stroke();
+          }
+          images[kind].src = c.toDataURL("image/png");
+        }
 
-function buildDatabase(dots){
- return dots.map((d,i)=>({id:i,x:d.x,y:d.y,descriptor:createDescriptor(d,dots)}));
-}
+        // Detect features, match views, and rebuild the depth profile.
+        function analyze() {
+          const n = Math.max(
+            10,
+            Math.min(1000, Number($("featureCount").value) || 300),
+          );
+          if (synthetic) {
+            detected.calibration = [];
+            detected.measurement = [];
+            for (let row = 0; row < 8; row++)
+              for (let col = 0; col < 12; col++) {
+                detected.calibration.push({
+                  u: (70 + col * 60) / 800,
+                  v: (70 + row * 60) / 560,
+                });
+                detected.measurement.push({
+                  u: (52 + col * 60) / 800,
+                  v: (70 + row * 60) / 560,
+                });
+              }
+            matched = detected.calibration.map((_, i) => ({ i, j: i }));
+          } else {
+            detected.calibration = findFeatures(sources.calibration, n);
+            detected.measurement = findFeatures(sources.measurement, n);
+            matched = matchFeatures(detected.calibration, detected.measurement);
+          }
+          drawMarkers("calibration");
+          drawMarkers("measurement");
+          reconstruct();
+        }
 
-function descriptorDistance(a,b){
- const n=Math.min(a.length,b.length);
- let s=0;
- for(let i=0;i<n;i++){
-  s+=Math.abs(a[i].dist-b[i].dist);
-  let da=Math.abs(a[i].angle-b[i].angle);
-  da=Math.min(da,Math.PI*2-da);
-  s+=0.2*da;
- }
- return s;
-}
+        // Stop camera access and remove the live video element.
+        function stop() {
+          if (liveMeasurementTimer) {
+            clearTimeout(liveMeasurementTimer);
+            liveMeasurementTimer = null;
+          }
+          liveMeasurement = false;
+          if (stream) {
+            stream.getTracks().forEach((t) => t.stop());
+            stream = null;
+          }
+          if (video) {
+            video.remove();
+            video = null;
+          }
+          images.calibration.style.display = "";
+          images.measurement.style.display = "";
+          $("captureButton").hidden = true;
+          $("liveStreamButton").textContent = "Use live stream";
+          live = false;
+        }
+        function close() {
+          stop();
+          $("dialog").hidden = true;
+        }
 
-function matchDots(obs){
- const matches=[];
- for(const d of obs){
-  const desc=createDescriptor(d,obs);
-  let best=null,bestScore=1e9;
-  for(const ref of calibrationDB){
-   const sc=descriptorDistance(desc,ref.descriptor);
-   if(sc<bestScore){bestScore=sc;best=ref;}
-  }
-  if(best && bestScore<2){
-   matches.push({calibration:best,current:d});
-  }
- }
- return matches;
-}
+        // Open the calibration or measurement source dialog.
+        function open(which) {
+          stop();
+          current = which;
+          $("dialog").hidden = false;
+          $("dialogTitle").textContent =
+            which === "calibration"
+              ? "Select calibration image source"
+              : "Select measurement image source";
+          $("instructions").textContent =
+            which === "calibration"
+              ? "Load an image or place the camera as close as possible to the projector position before calibrating."
+              : "Load a measurement image, or show the live camera feed and capture its current frame.";
+          $("captureButton").hidden = true;
+          $("captureButton").textContent =
+            which === "calibration" ? "Capture calibration" : "Capture photo";
+          $("cameraButton").textContent = "Take photo";
+          $("liveStreamButton").hidden = which !== "measurement";
+          $("liveStreamButton").textContent = "Use live stream";
+          refreshCameras();
+        }
 
-function estimateDepth(disparity){
- return (0.1*1200)/Math.max(disparity,1);
-}
+        // Refresh available camera devices while preserving the selected device.
+        async function refreshCameras() {
+          try {
+            const old = $("cameraSelect").value,
+              cams = (await navigator.mediaDevices.enumerateDevices()).filter(
+                (d) => d.kind === "videoinput",
+              );
+            $("cameraSelect").replaceChildren();
+            cams.forEach((c, i) => {
+              const o = document.createElement("option");
+              o.value = c.deviceId;
+              o.textContent = c.label || "Camera " + (i + 1);
+              $("cameraSelect").append(o);
+            });
+            if ([...$("cameraSelect").options].some((o) => o.value === old))
+              $("cameraSelect").value = old;
+          } catch (e) {
+            say("Camera enumeration failed: " + e.message);
+          }
+        }
 
-function rebuildCloud(current){
- const matches=matchDots(current);
- const pos=[];
- for(const m of matches){
-  const dx=m.current.x-m.calibration.x;
-  const dy=m.current.y-m.calibration.y;
-  const disp=Math.hypot(dx,dy);
-  const z=estimateDepth(disp);
-  pos.push(
-   (m.current.x-capCanvas.width/2)*0.002,
-   -(m.current.y-capCanvas.height/2)*0.002,
-   -z*0.01
-  );
- }
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- }
+        // Update the measurement source and reconstruction while live mode is active.
+        function updateLiveMeasurement() {
+          if (!liveMeasurement || !video?.videoWidth) {
+            liveMeasurementTimer = null;
+            return;
+          }
 
-function drawDots(dots){
- overlay.width=overlay.clientWidth;
- overlay.height=overlay.clientHeight;
- octx.clearRect(0,0,overlay.width,overlay.height);
- const sx=overlay.width/capCanvas.width;
- const sy=overlay.height/capCanvas.height;
- octx.strokeStyle='lime';
- for(const d of dots){
-  octx.beginPath();
-  octx.arc(d.x*sx,d.y*sy,4,0,Math.PI*2);
-  octx.stroke();
- }
-}
+          const canvas = document.createElement("canvas");
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext("2d").drawImage(video, 0, 0);
+          sources.measurement = canvas;
+          synthetic = false;
+          analyze();
 
-document.getElementById('calibrate').onclick=()=>{
- const dots=detectDotsCV(capture());
- calibrationDB=buildDatabase(dots);
- status.textContent=`Stored ${calibrationDB.length} descriptors`;
-};
+          liveMeasurementTimer = setTimeout(updateLiveMeasurement, 300);
+        }
 
-document.getElementById('profile').onclick=()=>profiling=true;
+        // Start or replace the live camera stream for the active source.
+        async function startCamera(mode = "photo") {
+          stop();
+          liveSourceMode = mode;
+          try {
+            if (!navigator.mediaDevices?.getUserMedia)
+              throw Error("Requires HTTPS or localhost");
+            const id = $("cameraSelect").value;
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: id
+                ? { deviceId: { ideal: id } }
+                : { facingMode: "environment" },
+              audio: false,
+            });
+            video = document.createElement("video");
+            video.autoplay = true;
+            video.playsInline = true;
+            video.muted = true;
+            video.srcObject = stream;
+            const pane = stage.querySelector('[data-kind="' + current + '"]');
+            images[current].style.display = "none";
+            pane.insertBefore(video, pane.querySelector(".tag"));
+            await video.play();
+            live = true;
+            swap(current);
+            if (current === "measurement" && mode === "stream") {
+              liveMeasurement = true;
+              $("captureButton").hidden = true;
+              $("liveStreamButton").textContent = "Stop live stream";
+              $("instructions").textContent =
+                "Live measurement stream active. The measurement image and 3D profile update automatically.";
+              updateLiveMeasurement();
+            } else {
+              $("captureButton").hidden = false;
+              $("instructions").textContent =
+                current === "calibration"
+                  ? "Position camera at the calibration location, then capture the photo."
+                  : "Position the camera over the measurement area, then capture the photo.";
+            }
+            const actual = stream.getVideoTracks()[0].getSettings().deviceId;
+            await refreshCameras();
+            if (actual) $("cameraSelect").value = actual;
+            say("Live " + current + " camera feed.");
+          } catch (e) {
+            stop();
+            images[current].style.display = "";
+            say("Camera error: " + e.message);
+          }
+        }
 
-function animate(){
- requestAnimationFrame(animate);
- if(video.readyState>=2){
-  const dots=detectDotsCV(capture());
-  drawDots(dots);
-  if(profiling && calibrationDB.length) rebuildCloud(dots);
- }
- points.rotation.y+=0.003;
- renderer.render(scene,camera);
-}
-animate();
-</script>
-</body>
+        // Accept an uploaded or captured image and trigger a reconstruction.
+        function accept(kind, canvas) {
+          stop();
+          images[kind].style.display = "";
+          sources[kind] = canvas;
+          synthetic = false;
+          close();
+          swap(kind);
+          analyze();
+        }
+
+        // Decode uploaded files into canvas sources.
+        $("fileInput").addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const kind = current,
+            url = URL.createObjectURL(file);
+          try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            c.getContext("2d").drawImage(img, 0, 0);
+            accept(kind, c);
+          } catch (err) {
+            say("Could not load image: " + err.message);
+          } finally {
+            URL.revokeObjectURL(url);
+            e.target.value = "";
+          }
+        });
+        sourceButtons.calibration.onclick = (event) => {
+          event.stopPropagation();
+          open("calibration");
+        };
+        sourceButtons.measurement.onclick = (event) => {
+          event.stopPropagation();
+          open("measurement");
+        };
+        $("loadButton").onclick = () => $("fileInput").click();
+        $("cameraButton").onclick = () => startCamera("photo");
+        $("liveStreamButton").onclick = () => {
+          if (liveMeasurement) {
+            stop();
+            images.measurement.style.display = "";
+            say("Live measurement stream stopped.");
+          } else {
+            startCamera("stream");
+          }
+        };
+        $("cameraSelect").onchange = () => {
+          if (live) startCamera(liveSourceMode);
+        };
+        $("captureButton").onclick = () => {
+          if (!video?.videoWidth) return;
+          const c = document.createElement("canvas");
+          c.width = video.videoWidth;
+          c.height = video.videoHeight;
+          c.getContext("2d").drawImage(video, 0, 0);
+          accept(current, c);
+        };
+        $("cancelButton").onclick = () => {
+          images[current].style.display = "";
+          close();
+        };
+        $("featureCount").onchange = analyze;
+        $("zScaleRange").oninput = (event) => {
+          zScale = Number(event.target.value);
+          $("zScaleValue").textContent = zScale.toFixed(1) + "x";
+          paint();
+        };
+        placeSourceButtons();
+        analyze();
+      })();
+    </script>
+  </body>
 </html>
