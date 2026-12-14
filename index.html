@@ -7,7 +7,7 @@
     />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Spot the difference</title>
+    <title>Spotty? Aye!</title>
     <style>
       /* Global layout */
       * {
@@ -122,15 +122,45 @@
         gap: 6px;
         max-width: calc(100% - 245px);
       }
-      #settings {
+      #featurePanel {
         position: absolute;
         bottom: 58px;
         left: 10px;
         z-index: 40;
+        width: min(360px, calc(100vw - 24px));
+        max-height: calc(100vh - 180px);
+        overflow: auto;
+        background: #111a28ed;
+        border: 1px solid #60738d;
+        border-radius: 8px;
+        box-shadow: 0 6px 24px #0009;
+      }
+      #featurePanel summary {
+        padding: 9px 11px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .feature-panel-content {
+        display: grid;
+        gap: 9px;
+        padding: 0 10px 10px;
+      }
+      .feature-panel-content label {
         display: flex;
-        flex-wrap: wrap;
-        gap: 7px;
-        max-width: calc(100% - 245px);
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .feature-panel-content label input[type="number"] {
+        width: 82px;
+      }
+      .feature-panel-content label input[type="checkbox"] {
+        width: auto;
+        margin: 0;
+      }
+      #featureSummary {
+        margin: 0;
+        line-height: 1.5;
       }
       button,
       select,
@@ -197,8 +227,7 @@
       }
       /* Compact layout for small screens */
       @media (max-width: 600px) {
-        header,
-        #settings {
+        header {
           max-width: calc(100% - 135px);
         }
         .thumb {
@@ -252,19 +281,29 @@
         <div class="pane-actions" data-actions-for="measurement"></div>
       </div>
     </div>
-    <!-- Reconstruction parameters -->
-    <div id="settings">
-      <label>
-        Max features
-        <input
-          id="featureCount"
-          type="number"
-          min="10"
-          max="2000"
-          value="1000"
-        />
-      </label>
-    </div>
+    <!-- Feature detection and matching controls -->
+    <details id="featurePanel">
+      <summary>Feature analysis</summary>
+      <div class="feature-panel-content">
+        <label for="featureCount">
+          Max features
+          <input
+            id="featureCount"
+            type="number"
+            min="10"
+            max="2000"
+            value="1000"
+          />
+        </label>
+        <label for="showFeatureMarkers">
+          Circle features on Calibration and Measurement images
+          <input id="showFeatureMarkers" type="checkbox" checked />
+        </label>
+        <p id="featureSummary" aria-live="polite">
+          Analyzing calibration and measurement features...
+        </p>
+      </div>
+    </details>
     <!-- Analysis status -->
     <div id="status" role="status">Initializing reconstruction...</div>
     <!-- Image and camera input dialog -->
@@ -643,8 +682,12 @@
             );
           }
           paint();
+          $("featureSummary").textContent =
+            `${detected.calibration.length} calibration features; ` +
+            `${detected.measurement.length} measurement features; ` +
+            `${matched.length} matches; ${points.length} reconstructed 3D points.`;
           say(
-            `${detected.calibration.length} calibration features, ${detected.measurement.length} measurement features, ${matched.length} matches, ${points.length} reconstructed 3D points. Drag to rotate; scroll to zoom.`,
+            "Drag to rotate; scroll to zoom.",
           );
         }
 
@@ -652,6 +695,10 @@
         function drawMarkers(kind) {
           const source = sources[kind],
             c = document.createElement("canvas");
+          if (!$("showFeatureMarkers").checked) {
+            images[kind].src = source.toDataURL("image/png");
+            return;
+          }
           c.width = source.width;
           c.height = source.height;
           const x = c.getContext("2d");
@@ -909,6 +956,10 @@
           close();
         };
         $("featureCount").onchange = analyze;
+        $("showFeatureMarkers").onchange = () => {
+          drawMarkers("calibration");
+          drawMarkers("measurement");
+        };
         $("zScaleRange").oninput = (event) => {
           zScale = Number(event.target.value);
           $("zScaleValue").textContent = zScale.toFixed(1) + "x";
