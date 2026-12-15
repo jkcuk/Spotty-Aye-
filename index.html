@@ -936,7 +936,11 @@
             const actual = stream.getVideoTracks()[0].getSettings().deviceId;
             await refreshCameras();
             if (actual) $("cameraSelect").value = actual;
-            say("Live " + current + " camera feed.");
+            say(
+              current === "measurement" && mode === "stream"
+                ? "Live measurement camera feed."
+                : "",
+            );
           } catch (e) {
             stop();
             images[current].style.display = "";
@@ -953,7 +957,6 @@
           updateSourceDescription(kind, description);
           synthetic = false;
           close();
-          swap(kind);
           analyze();
         }
 
