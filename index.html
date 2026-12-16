@@ -108,8 +108,31 @@
         object-fit: contain;
         display: block;
       }
+      .pane.main video {
+        max-height: none;
+        aspect-ratio: auto;
+        object-fit: cover;
+      }
+      .pane.main img {
+        object-fit: cover;
+      }
+      .pane video[hidden] {
+        display: none;
+      }
       .pane canvas {
         touch-action: none;
+      }
+      .pane .feature-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+      }
+      .pane.main .feature-overlay {
+        object-fit: cover;
+      }
+      .pane canvas[hidden] {
+        display: none;
       }
       header {
         position: absolute;
@@ -299,6 +322,8 @@
           src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiB2aWV3Qm94PSIwIDAgODAwIDU2MCI+PGRlZnM+PGZpbHRlciBpZD0iZ2xvdyIgeD0iLTE1MCUiIHk9Ii0xNTAlIiB3aWR0aD0iNDAwJSIgaGVpZ2h0PSI0MDAlIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIyIiByZXN1bHQ9ImIiLz48ZmVNZXJnZT48ZmVNZXJnZU5vZGUgaW49ImIiLz48ZmVNZXJnZU5vZGUgaW49IlNvdXJjZUdyYXBoaWMiLz48L2ZlTWVyZ2U+PC9maWx0ZXI+PC9kZWZzPjxyZWN0IHdpZHRoPSI4MDAiIGhlaWdodD0iNTYwIiBmaWxsPSIjMDgwYjEyIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSI3MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iNzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjEzMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjkyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDcyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTkyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjUyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iMTkwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxNzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyOTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0NzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MzIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MTIiIGN5PSIyNTAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjMxMCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMTcyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjMyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMjkyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iMzUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNDcyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTMyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTkyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNjUyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNzEyIiBjeT0iMzcwIiByPSI1IiBmaWxsPSJ3aGl0ZSIgZmlsdGVyPSJ1cmwoI2dsb3cpIi8+PGNpcmNsZSBjeD0iNTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxMTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIxNzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyMzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIyOTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSIzNTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0MTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI0NzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MzIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1OTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI2NTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI3MTIiIGN5PSI0MzAiIHI9IjUiIGZpbGw9IndoaXRlIiBmaWx0ZXI9InVybCgjZ2xvdykiLz48Y2lyY2xlIGN4PSI1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjExMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjE3MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjIzMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjI5MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjM1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQxMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjQ3MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjUzMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjU5MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjY1MiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjxjaXJjbGUgY3g9IjcxMiIgY3k9IjQ5MCIgcj0iNSIgZmlsbD0id2hpdGUiIGZpbHRlcj0idXJsKCNnbG93KSIvPjwvc3ZnPg=="
           alt="Measurement spots"
         />
+        <video id="measurementVideo" autoplay playsinline muted hidden></video>
+        <canvas id="measurementMarkers" class="feature-overlay" hidden></canvas>
         <span class="tag">Measurement</span>
       </div>
     </div>
@@ -346,6 +371,13 @@
               value="1000"
             />
           </label>
+          <label for="matchingStrategy">
+            Matching strategy
+            <select id="matchingStrategy">
+              <option value="global">Global displacement vote (current)</option>
+              <option value="local">Predicted local patch match</option>
+            </select>
+          </label>
           <label for="showFeatureMarkers">
             Circle features on Projector and Measurement images
             <input id="showFeatureMarkers" type="checkbox" checked />
@@ -386,6 +418,8 @@
           current = "projector",
           stream = null,
           video = null,
+          liveStream = null,
+          liveDeviceId = "",
           live = false,
           points = [],
           matched = [],
@@ -402,6 +436,8 @@
           cameraEnumerationRequest = 0,
           suppressPaneClick = false;
         const images = { projector: $("calImg"), measurement: $("measImg") },
+          liveVideo = $("measurementVideo"),
+          measurementMarkers = $("measurementMarkers"),
           sources = { projector: null, measurement: null },
           sourceDescriptions = {
             projector: "Demo projector pattern",
@@ -429,7 +465,8 @@
           sourceButtons[kind] = actions;
           load.onclick = (event) => {
             event.stopPropagation();
-            stop();
+            stopCameraPreview();
+            if (kind === "measurement") stopLiveMeasurement();
             current = kind;
             $("fileInput").click();
           };
@@ -810,8 +847,7 @@
           }
           return chosen.sort((a, b) => a.v - b.v || a.u - b.u);
         }
-        function matchFeatures(a, b) {
-          if (!a.length || !b.length) return [];
+        function getCandidatePairs(a, b) {
           const possible = [];
           for (let i = 0; i < a.length; i++)
             for (let j = 0; j < b.length; j++) {
@@ -820,19 +856,29 @@
               if (Math.abs(dx) > 0.32 || Math.abs(dy) > 0.08) continue;
               possible.push({ i, j, dx, dy });
             }
-          if (!possible.length) return [];
-          // Estimate common displacement by voting, then choose unique nearest pairs.
+          return possible;
+        }
+        function estimateGlobalShift(possible) {
           let best = 0,
             bestCount = -1;
           for (let t = -0.3; t <= 0.3; t += 0.004) {
             let count = 0;
             for (const p of possible)
-              if (Math.abs(p.dx - t) < 0.008 && Math.abs(p.dy) < 0.012) count++;
+              if (Math.abs(p.dx - t) < 0.008 && Math.abs(p.dy) < 0.012)
+                count++;
             if (count > bestCount) {
               bestCount = count;
               best = t;
             }
           }
+          return bestCount > 0 ? best : null;
+        }
+        function matchFeaturesGlobal(a, b) {
+          if (!a.length || !b.length) return [];
+          const possible = getCandidatePairs(a, b);
+          if (!possible.length) return [];
+          const best = estimateGlobalShift(possible);
+          if (best === null) return [];
           possible.sort(
             (p, q) =>
               (p.dx - best) ** 2 * 1 +
@@ -855,6 +901,113 @@
             out.push(p);
           }
           return out;
+        }
+        function grayscaleImage(source) {
+          const width = 400,
+            height = Math.max(
+              32,
+              Math.round((width * source.height) / source.width),
+            ),
+            canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(source, 0, 0, width, height);
+          const rgba = context.getImageData(0, 0, width, height).data,
+            pixels = new Float32Array(width * height);
+          for (let i = 0; i < pixels.length; i++)
+            pixels[i] =
+              (0.299 * rgba[4 * i] +
+                0.587 * rgba[4 * i + 1] +
+                0.114 * rgba[4 * i + 2]) /
+              255;
+          return { width, height, pixels };
+        }
+        function patchCorrelation(imageA, imageB, featureA, featureB) {
+          const radius = 4,
+            ax = Math.round(featureA.u * imageA.width),
+            ay = Math.round(featureA.v * imageA.height),
+            bx = Math.round(featureB.u * imageB.width),
+            by = Math.round(featureB.v * imageB.height);
+          if (
+            ax < radius ||
+            ay < radius ||
+            bx < radius ||
+            by < radius ||
+            ax + radius >= imageA.width ||
+            ay + radius >= imageA.height ||
+            bx + radius >= imageB.width ||
+            by + radius >= imageB.height
+          )
+            return null;
+          let sumA = 0,
+            sumB = 0;
+          const count = (radius * 2 + 1) ** 2;
+          for (let y = -radius; y <= radius; y++)
+            for (let x = -radius; x <= radius; x++) {
+              sumA += imageA.pixels[(ay + y) * imageA.width + ax + x];
+              sumB += imageB.pixels[(by + y) * imageB.width + bx + x];
+            }
+          const meanA = sumA / count,
+            meanB = sumB / count;
+          let covariance = 0,
+            varianceA = 0,
+            varianceB = 0;
+          for (let y = -radius; y <= radius; y++)
+            for (let x = -radius; x <= radius; x++) {
+              const da =
+                  imageA.pixels[(ay + y) * imageA.width + ax + x] - meanA,
+                db =
+                  imageB.pixels[(by + y) * imageB.width + bx + x] - meanB;
+              covariance += da * db;
+              varianceA += da * da;
+              varianceB += db * db;
+            }
+          const denominator = Math.sqrt(varianceA * varianceB);
+          return denominator > 1e-8 ? covariance / denominator : null;
+        }
+        function matchFeaturesLocal(a, b, projectorSource, measurementSource) {
+          if (!a.length || !b.length) return [];
+          const possible = getCandidatePairs(a, b);
+          if (!possible.length) return [];
+          const shift = estimateGlobalShift(possible);
+          if (shift === null) return [];
+          const projectorGray = grayscaleImage(projectorSource),
+            measurementGray = grayscaleImage(measurementSource),
+            candidates = [];
+          for (const pair of possible) {
+            const offsetX = pair.dx - shift;
+            if (Math.abs(offsetX) > 0.04 || Math.abs(pair.dy) > 0.035)
+              continue;
+            const correlation = patchCorrelation(
+              projectorGray,
+              measurementGray,
+              a[pair.i],
+              b[pair.j],
+            );
+            if (correlation === null || correlation < 0.2) continue;
+            candidates.push({
+              ...pair,
+              score:
+                correlation -
+                (offsetX * offsetX + pair.dy * pair.dy * 5) * 10,
+            });
+          }
+          candidates.sort((p, q) => q.score - p.score);
+          const usedProjector = new Set(),
+            usedMeasurement = new Set(),
+            matches = [];
+          for (const candidate of candidates) {
+            if (
+              usedProjector.has(candidate.i) ||
+              usedMeasurement.has(candidate.j)
+            )
+              continue;
+            usedProjector.add(candidate.i);
+            usedMeasurement.add(candidate.j);
+            matches.push(candidate);
+          }
+          return matches;
         }
 
         // Convert matched parallax displacements into 3D points.
@@ -889,11 +1042,41 @@
           if (main === "model") say(rotationHint);
         }
 
+        function drawFeatureMarkers(context, kind, width, height) {
+          context.strokeStyle = kind === "projector" ? "#00ffad" : "#ffdc42";
+          context.lineWidth = Math.max(2, width / 500);
+          for (const p of detected[kind]) {
+            context.beginPath();
+            context.arc(
+              p.u * width,
+              p.v * height,
+              Math.max(5, width / 130),
+              0,
+              7,
+            );
+            context.stroke();
+          }
+        }
+
         // Overlay detected feature positions on each source image.
         function drawMarkers(kind) {
           const source = sources[kind],
-            c = document.createElement("canvas");
-          if (!$("showFeatureMarkers").checked) {
+            c = document.createElement("canvas"),
+            showMarkers = $("showFeatureMarkers").checked;
+          if (kind === "measurement") {
+            measurementMarkers.hidden = !showMarkers || !liveMeasurement;
+            if (!measurementMarkers.hidden) {
+              measurementMarkers.width = source.width;
+              measurementMarkers.height = source.height;
+              drawFeatureMarkers(
+                measurementMarkers.getContext("2d"),
+                kind,
+                source.width,
+                source.height,
+              );
+            }
+          }
+          if (!showMarkers) {
             images[kind].src = source.toDataURL("image/png");
             return;
           }
@@ -901,19 +1084,7 @@
           c.height = source.height;
           const x = c.getContext("2d");
           x.drawImage(source, 0, 0);
-          x.strokeStyle = kind === "projector" ? "#00ffad" : "#ffdc42";
-          x.lineWidth = Math.max(2, c.width / 500);
-          for (const p of detected[kind]) {
-            x.beginPath();
-            x.arc(
-              p.u * c.width,
-              p.v * c.height,
-              Math.max(5, c.width / 130),
-              0,
-              7,
-            );
-            x.stroke();
-          }
+          drawFeatureMarkers(x, kind, c.width, c.height);
           images[kind].src = c.toDataURL("image/png");
         }
 
@@ -937,27 +1108,35 @@
                   v: (70 + row * 60) / 560,
                 });
               }
-            matched = detected.projector.map((_, i) => ({ i, j: i }));
+            matched =
+              $("matchingStrategy").value === "local"
+                ? matchFeaturesLocal(
+                    detected.projector,
+                    detected.measurement,
+                    sources.projector,
+                    sources.measurement,
+                  )
+                : detected.projector.map((_, i) => ({ i, j: i }));
           } else {
             detected.projector = findFeatures(sources.projector, n);
             detected.measurement = findFeatures(sources.measurement, n);
-            matched = matchFeatures(detected.projector, detected.measurement);
+            matched =
+              $("matchingStrategy").value === "local"
+                ? matchFeaturesLocal(
+                    detected.projector,
+                    detected.measurement,
+                    sources.projector,
+                    sources.measurement,
+                  )
+                : matchFeaturesGlobal(detected.projector, detected.measurement);
           }
           drawMarkers("projector");
           drawMarkers("measurement");
           reconstruct();
         }
 
-        // Stop camera access and remove the live video element.
-        function stop() {
+        function stopCameraPreview() {
           cameraRequest++;
-          if (liveMeasurementTimer) {
-            clearTimeout(liveMeasurementTimer);
-            liveMeasurementTimer = null;
-          }
-          if (liveMeasurement)
-            sourceDescriptions.measurement = "Latest live frame";
-          liveMeasurement = false;
           if (stream) {
             stream.getTracks().forEach((t) => t.stop());
             stream = null;
@@ -965,25 +1144,45 @@
           if (video) {
             video.pause();
             video.srcObject = null;
-            $("dialog").insertBefore(video, $("dialog").querySelector(".row"));
             video = null;
           }
-          images.projector.style.display = "";
-          images.measurement.style.display = "";
           $("captureButton").disabled = true;
           $("liveStreamButton").textContent = "Use live camera video";
           live = false;
-          for (const kind of ["projector", "measurement"])
-            updateSourceDescription(kind, sourceDescriptions[kind]);
+        }
+        function stopLiveMeasurement() {
+          if (liveMeasurementTimer) {
+            clearTimeout(liveMeasurementTimer);
+            liveMeasurementTimer = null;
+          }
+          if (liveMeasurement)
+            sourceDescriptions.measurement = "Latest live frame";
+          liveMeasurement = false;
+          if (liveStream) {
+            liveStream.getTracks().forEach((t) => t.stop());
+            liveStream = null;
+          }
+          liveDeviceId = "";
+          liveVideo.pause();
+          liveVideo.srcObject = null;
+          liveVideo.hidden = true;
+          measurementMarkers.hidden = true;
+          images.measurement.style.display = "";
+          updateSourceDescription(
+            "measurement",
+            sourceDescriptions.measurement,
+          );
         }
         function close() {
-          stop();
+          stopCameraPreview();
+          if (current === "measurement") stopLiveMeasurement();
           $("dialog").hidden = true;
         }
 
         // Open the camera dialog for the selected image source.
         function open(which) {
-          stop();
+          if (which === "measurement") stopLiveMeasurement();
+          stopCameraPreview();
           current = which;
           $("dialog").hidden = false;
           $("dialogTitle").textContent =
@@ -1027,15 +1226,15 @@
 
         // Update the measurement source and reconstruction while live mode is active.
         function updateLiveMeasurement() {
-          if (!liveMeasurement || !video?.videoWidth) {
+          if (!liveMeasurement || !liveVideo.videoWidth) {
             liveMeasurementTimer = null;
             return;
           }
 
           const canvas = document.createElement("canvas");
-          canvas.width = video.videoWidth;
-          canvas.height = video.videoHeight;
-          canvas.getContext("2d").drawImage(video, 0, 0);
+          canvas.width = liveVideo.videoWidth;
+          canvas.height = liveVideo.videoHeight;
+          canvas.getContext("2d").drawImage(liveVideo, 0, 0);
           sources.measurement = canvas;
           synthetic = false;
           analyze();
@@ -1043,20 +1242,29 @@
           liveMeasurementTimer = setTimeout(updateLiveMeasurement, 300);
         }
 
-        // Start or replace the live camera stream for the active source.
+        // Start or replace the preview without interrupting measurement video.
         async function startCamera() {
-          stop();
+          stopCameraPreview();
           const request = ++cameraRequest;
           try {
             if (!navigator.mediaDevices?.getUserMedia)
               throw Error("Requires HTTPS or localhost");
-            const id = $("cameraSelect").value;
-            const nextStream = await navigator.mediaDevices.getUserMedia({
-              video: id
-                ? { deviceId: { ideal: id } }
-                : { facingMode: "environment" },
-              audio: false,
-            });
+            const id = $("cameraSelect").value,
+              liveTrack = liveStream?.getVideoTracks()[0],
+              reuseLiveCamera =
+                current === "projector" &&
+                liveMeasurement &&
+                liveTrack &&
+                (!id || id === liveDeviceId) &&
+                typeof liveTrack.clone === "function";
+            const nextStream = reuseLiveCamera
+              ? new MediaStream([liveTrack.clone()])
+              : await navigator.mediaDevices.getUserMedia({
+                  video: id
+                    ? { deviceId: { ideal: id } }
+                    : { facingMode: "environment" },
+                  audio: false,
+                });
             if (request !== cameraRequest) {
               nextStream.getTracks().forEach((track) => track.stop());
               return;
@@ -1079,7 +1287,7 @@
             say("");
           } catch (e) {
             if (request === cameraRequest) {
-              stop();
+              stopCameraPreview();
               say("Camera error: " + e.message);
             }
           }
@@ -1087,7 +1295,8 @@
 
         // Accept an uploaded or captured image and trigger a reconstruction.
         function accept(kind, canvas, description) {
-          stop();
+          stopCameraPreview();
+          if (kind === "measurement") stopLiveMeasurement();
           images[kind].style.display = "";
           sources[kind] = canvas;
           sourceDescriptions[kind] = description;
@@ -1119,10 +1328,39 @@
             e.target.value = "";
           }
         });
-        $("liveStreamButton").onclick = () => {
+        $("liveStreamButton").onclick = async () => {
           if (!live || current !== "measurement" || !video) return;
-          const pane = stage.querySelector('[data-kind="measurement"]');
-          pane.insertBefore(video, pane.querySelector(".tag"));
+          const nextLiveStream = stream,
+            request = cameraRequest;
+          if (!nextLiveStream) return;
+          liveVideo.srcObject = nextLiveStream;
+          liveVideo.hidden = false;
+          try {
+            await liveVideo.play();
+          } catch (e) {
+            if (stream === nextLiveStream && request === cameraRequest) {
+              liveVideo.srcObject = null;
+              liveVideo.hidden = true;
+              say("Camera playback error: " + e.message);
+            }
+            return;
+          }
+          if (stream !== nextLiveStream || request !== cameraRequest) {
+            if (liveVideo.srcObject === nextLiveStream) {
+              liveVideo.pause();
+              liveVideo.srcObject = null;
+              liveVideo.hidden = true;
+            }
+            return;
+          }
+          liveDeviceId =
+            nextLiveStream.getVideoTracks()[0].getSettings().deviceId || "";
+          liveStream = nextLiveStream;
+          stream = null;
+          video.pause();
+          video.srcObject = null;
+          video = null;
+          live = false;
           images.measurement.style.display = "none";
           liveMeasurement = true;
           sourceDescriptions.measurement = "Live camera stream";
@@ -1155,6 +1393,7 @@
           close();
         };
         $("featureCount").onchange = analyze;
+        $("matchingStrategy").onchange = analyze;
         $("showFeatureMarkers").onchange = () => {
           drawMarkers("projector");
           drawMarkers("measurement");
