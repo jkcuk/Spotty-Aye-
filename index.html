@@ -488,11 +488,55 @@
           const el = e.target.closest(".pane.thumb");
           if (el) swap(el.dataset.kind);
         });
+        let panePointer = null;
+        stage.addEventListener(
+          "pointerdown",
+          (event) => {
+            if (event.target.closest(".pane.thumb"))
+              panePointer = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                moved: false,
+              };
+          },
+          true,
+        );
+        stage.addEventListener(
+          "pointermove",
+          (event) => {
+            if (panePointer?.id === event.pointerId) {
+              panePointer.moved ||= Math.hypot(
+                event.clientX - panePointer.x,
+                event.clientY - panePointer.y,
+              ) > 3;
+            }
+          },
+          true,
+        );
+        stage.addEventListener(
+          "pointerup",
+          (event) => {
+            if (panePointer?.id === event.pointerId) {
+              if (panePointer.moved) suppressPaneClick = true;
+              panePointer = null;
+            }
+          },
+          true,
+        );
+        stage.addEventListener(
+          "pointercancel",
+          (event) => {
+            if (panePointer?.id === event.pointerId) panePointer = null;
+          },
+          true,
+        );
 
         function makeDraggable(element, handle) {
           handle.addEventListener("pointerdown", (event) => {
             if (event.button !== 0 || event.target.closest("button, input, select"))
               return;
+            if (event.target.closest("#modelCanvas")) return;
             suppressPaneClick = false;
             const rect = element.getBoundingClientRect(),
               startX = event.clientX,
