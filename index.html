@@ -154,6 +154,12 @@
         flex: 0 0 auto;
         padding: 6px 12px;
       }
+      .source-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex: 0 0 auto;
+      }
       .source-description {
         margin: 2px 0 0;
         color: #b6c8de;
@@ -223,6 +229,12 @@
         padding: 18px;
         box-shadow: 0 10px 40px #000c;
       }
+      #dialogTitle,
+      #controlPanel summary {
+        touch-action: none;
+        user-select: none;
+        cursor: move;
+      }
       #dialog[hidden] {
         display: none;
       }
@@ -234,6 +246,15 @@
       }
       #cameraSelect {
         max-width: 100%;
+      }
+      #cameraPreview {
+        display: block;
+        width: 100%;
+        max-height: min(45vh, 360px);
+        aspect-ratio: 4 / 3;
+        object-fit: contain;
+        background: #080b12;
+        border-radius: 6px;
       }
       #liveStreamButton {
         background: #174f56;
@@ -338,19 +359,18 @@
     <!-- Analysis status -->
     <div id="status" role="status">Initializing reconstruction...</div>
     <!-- Image and camera input dialog -->
-    <div id="dialog" hidden>
+    <div id="dialog" role="dialog" aria-modal="true" hidden>
       <h3 id="dialogTitle"></h3>
       <p id="instructions"></p>
       <label
         >Camera
         <select id="cameraSelect"></select
       ></label>
+      <video id="cameraPreview" autoplay playsinline muted></video>
       <div class="row">
-        <button id="loadButton">Load image</button
-        ><button id="cameraButton">Take photo</button
-        ><button id="liveStreamButton" hidden>Use live stream</button
-        ><button id="captureButton" hidden>Capture</button
-        ><button id="cancelButton">Cancel</button>
+        <button id="captureButton" disabled>Capture photo</button>
+        <button id="liveStreamButton" hidden>Use live camera video</button>
+        <button id="cancelButton">Cancel</button>
       </div>
     </div>
     <input id="fileInput" type="file" accept="image/*" hidden />
@@ -377,8 +397,10 @@
           drag = null,
           synthetic = true,
           liveMeasurement = false,
-          liveSourceMode = "photo",
-          liveMeasurementTimer = null;
+          liveMeasurementTimer = null,
+          cameraRequest = 0,
+          cameraEnumerationRequest = 0,
+          suppressPaneClick = false;
         const images = { projector: $("calImg"), measurement: $("measImg") },
           sources = { projector: null, measurement: null },
           sourceDescriptions = {
@@ -389,27 +411,34 @@
           ctx = model.getContext("2d");
         const say = (s) => ($("status").textContent = s);
         const rotationHint = "Drag to rotate; scroll to zoom.";
-        const sourceButtons = {
-          projector: document.createElement("button"),
-          measurement: document.createElement("button"),
-        };
-        sourceButtons.projector.id = "calButton";
-        sourceButtons.projector.textContent = "Change";
-        sourceButtons.projector.setAttribute(
-          "aria-label",
-          "Change projector source",
-        );
-        sourceButtons.measurement.id = "measureButton";
-        sourceButtons.measurement.textContent = "Change";
-        sourceButtons.measurement.setAttribute(
-          "aria-label",
-          "Change measurement source",
-        );
+        const sourceButtons = {};
+        for (const kind of ["projector", "measurement"]) {
+          const load = document.createElement("button"),
+            camera = document.createElement("button"),
+            actions = document.createElement("div");
+          actions.className = "source-actions";
+          load.textContent = "Load";
+          load.setAttribute("aria-label", "Load " + kind + " image");
+          camera.textContent = "Camera";
+          camera.setAttribute("aria-label", "Use camera for " + kind + " image");
+          actions.append(load, camera);
+          camera.onclick = (event) => {
+            event.stopPropagation();
+            open(kind);
+          };
+          sourceButtons[kind] = actions;
+          load.onclick = (event) => {
+            event.stopPropagation();
+            stop();
+            current = kind;
+            $("fileInput").click();
+          };
+        }
 
-        // Keep source buttons beside the descriptions for their image.
+        // Keep source buttons beside the descriptions for their images.
         function placeSourceButtons() {
-          $("projectorSourceRow").appendChild(sourceButtons.projector);
-          $("measurementSourceRow").appendChild(sourceButtons.measurement);
+          for (const kind of ["projector", "measurement"])
+            $(kind + "SourceRow").appendChild(sourceButtons[kind]);
         }
         function updateSourceDescription(kind, description) {
           $(kind + "SourceDescription").textContent = description;
@@ -418,14 +447,28 @@
         // Swap a thumbnail with the full-size model pane.
         function swap(kind) {
           if (kind === main) return;
+          const previousMain = main,
+            selectedPane = stage.querySelector('[data-kind="' + kind + '"]'),
+            selectedSlot = selectedPane.dataset.slot,
+            selectedRect = selectedPane.getBoundingClientRect();
           main = kind;
-          const rest = kinds.filter((k) => k !== main);
           for (const k of kinds) {
             const el = stage.querySelector('[data-kind="' + k + '"]');
             el.className = "pane " + (k === main ? "main" : "thumb");
-            if (k === main) el.removeAttribute("data-slot");
-            else {
-              el.dataset.slot = rest.indexOf(k);
+            if (k === main) {
+              el.removeAttribute("data-slot");
+              el.style.removeProperty("left");
+              el.style.removeProperty("top");
+              el.style.removeProperty("right");
+              el.style.removeProperty("bottom");
+              el.style.removeProperty("transform");
+            } else if (k === previousMain) {
+              el.dataset.slot = selectedSlot;
+              el.style.left = selectedRect.left + "px";
+              el.style.top = selectedRect.top + "px";
+              el.style.right = "auto";
+              el.style.bottom = "auto";
+              el.style.transform = "none";
               stage.appendChild(el);
             }
           }
@@ -438,9 +481,74 @@
           }
         }
         stage.addEventListener("click", (e) => {
+          if (suppressPaneClick && e.detail !== 0) {
+            suppressPaneClick = false;
+            return;
+          }
           const el = e.target.closest(".pane.thumb");
           if (el) swap(el.dataset.kind);
         });
+
+        function makeDraggable(element, handle) {
+          handle.addEventListener("pointerdown", (event) => {
+            if (event.button !== 0 || event.target.closest("button, input, select"))
+              return;
+            suppressPaneClick = false;
+            const rect = element.getBoundingClientRect(),
+              startX = event.clientX,
+              startY = event.clientY;
+            let moved = false;
+            handle.setPointerCapture(event.pointerId);
+            const move = (moveEvent) => {
+              const dx = moveEvent.clientX - startX,
+                dy = moveEvent.clientY - startY;
+              if (!moved && Math.hypot(dx, dy) > 3) {
+                moved = true;
+                element.style.left = rect.left + "px";
+                element.style.top = rect.top + "px";
+                element.style.right = "auto";
+                element.style.bottom = "auto";
+                element.style.transform = "none";
+              }
+              if (!moved) return;
+              const x = Math.max(
+                  0,
+                  Math.min(innerWidth - rect.width, rect.left + dx),
+                ),
+                y = Math.max(
+                  0,
+                  Math.min(innerHeight - rect.height, rect.top + dy),
+                );
+              element.style.left = x + "px";
+              element.style.top = y + "px";
+            };
+            const end = () => {
+              handle.removeEventListener("pointermove", move);
+              handle.removeEventListener("pointerup", end);
+              handle.removeEventListener("pointercancel", end);
+              if (moved && element === $("controlPanel"))
+                handle.addEventListener(
+                  "click",
+                  (clickEvent) => {
+                    clickEvent.preventDefault();
+                    clickEvent.stopPropagation();
+                  },
+                  { once: true },
+                );
+              if (moved && element.matches(".pane.thumb")) {
+                suppressPaneClick = true;
+              }
+            };
+            handle.addEventListener("pointermove", move);
+            handle.addEventListener("pointerup", end);
+            handle.addEventListener("pointercancel", end);
+          });
+        }
+
+        for (const pane of stage.querySelectorAll(".pane.thumb"))
+          makeDraggable(pane, pane);
+        makeDraggable($("controlPanel"), $("controlPanel").querySelector("summary"));
+        makeDraggable($("dialog"), $("dialogTitle"));
 
         // Project reconstructed 3D points onto the model canvas.
         function paint() {
@@ -798,6 +906,7 @@
 
         // Stop camera access and remove the live video element.
         function stop() {
+          cameraRequest++;
           if (liveMeasurementTimer) {
             clearTimeout(liveMeasurementTimer);
             liveMeasurementTimer = null;
@@ -810,13 +919,15 @@
             stream = null;
           }
           if (video) {
-            video.remove();
+            video.pause();
+            video.srcObject = null;
+            $("dialog").insertBefore(video, $("dialog").querySelector(".row"));
             video = null;
           }
           images.projector.style.display = "";
           images.measurement.style.display = "";
-          $("captureButton").hidden = true;
-          $("liveStreamButton").textContent = "Use live stream";
+          $("captureButton").disabled = true;
+          $("liveStreamButton").textContent = "Use live camera video";
           live = false;
           for (const kind of ["projector", "measurement"])
             updateSourceDescription(kind, sourceDescriptions[kind]);
@@ -826,35 +937,35 @@
           $("dialog").hidden = true;
         }
 
-        // Open the projector or measurement source dialog.
+        // Open the camera dialog for the selected image source.
         function open(which) {
           stop();
           current = which;
           $("dialog").hidden = false;
           $("dialogTitle").textContent =
             which === "projector"
-              ? "Select projector image source"
-              : "Select measurement image source";
+              ? "Projector camera"
+              : "Measurement camera";
           $("instructions").textContent =
             which === "projector"
-              ? "Load an image or place the camera as close as possible to the projector position before calibrating."
-              : "Load a measurement image, or show the live camera feed and capture its current frame.";
-          $("captureButton").hidden = true;
-          $("captureButton").textContent =
-            which === "projector" ? "Capture projector" : "Capture photo";
-          $("cameraButton").textContent = "Take photo";
+              ? "Starting camera preview. Position the camera at the projector before capturing."
+              : "Starting camera preview. Position the camera over the measurement area before capturing.";
+          $("captureButton").disabled = true;
           $("liveStreamButton").hidden = which !== "measurement";
-          $("liveStreamButton").textContent = "Use live stream";
+          $("liveStreamButton").textContent = "Use live camera video";
           refreshCameras();
+          startCamera();
         }
 
         // Refresh available camera devices while preserving the selected device.
         async function refreshCameras() {
+          const request = ++cameraEnumerationRequest;
           try {
             const old = $("cameraSelect").value,
               cams = (await navigator.mediaDevices.enumerateDevices()).filter(
                 (d) => d.kind === "videoinput",
               );
+            if (request !== cameraEnumerationRequest) return;
             $("cameraSelect").replaceChildren();
             cams.forEach((c, i) => {
               const o = document.createElement("option");
@@ -865,7 +976,8 @@
             if ([...$("cameraSelect").options].some((o) => o.value === old))
               $("cameraSelect").value = old;
           } catch (e) {
-            say("Camera enumeration failed: " + e.message);
+            if (request === cameraEnumerationRequest)
+              say("Camera enumeration failed: " + e.message);
           }
         }
 
@@ -888,63 +1000,44 @@
         }
 
         // Start or replace the live camera stream for the active source.
-        async function startCamera(mode = "photo") {
+        async function startCamera() {
           stop();
-          liveSourceMode = mode;
+          const request = ++cameraRequest;
           try {
             if (!navigator.mediaDevices?.getUserMedia)
               throw Error("Requires HTTPS or localhost");
             const id = $("cameraSelect").value;
-            stream = await navigator.mediaDevices.getUserMedia({
+            const nextStream = await navigator.mediaDevices.getUserMedia({
               video: id
                 ? { deviceId: { ideal: id } }
                 : { facingMode: "environment" },
               audio: false,
             });
-            video = document.createElement("video");
-            video.autoplay = true;
-            video.playsInline = true;
-            video.muted = true;
-            video.srcObject = stream;
-            const pane = stage.querySelector('[data-kind="' + current + '"]');
-            images[current].style.display = "none";
-            pane.insertBefore(video, pane.querySelector(".tag"));
-            await video.play();
-            live = true;
-            swap(current);
-            updateSourceDescription(
-              current,
-              current === "measurement" && mode === "stream"
-                ? "Live camera stream"
-                : "Live camera preview",
-            );
-            if (current === "measurement" && mode === "stream") {
-              liveMeasurement = true;
-              $("captureButton").hidden = true;
-              $("liveStreamButton").textContent = "Stop live stream";
-              $("instructions").textContent =
-                "Live measurement stream active. The measurement image and 3D profile update automatically.";
-              updateLiveMeasurement();
-              $("dialog").hidden = true;
-            } else {
-              $("captureButton").hidden = false;
-              $("instructions").textContent =
-                current === "projector"
-                  ? "Position camera at the projector location, then capture the photo."
-                  : "Position the camera over the measurement area, then capture the photo.";
+            if (request !== cameraRequest) {
+              nextStream.getTracks().forEach((track) => track.stop());
+              return;
             }
+            stream = nextStream;
+            video = $("cameraPreview");
+            video.srcObject = stream;
+            await video.play();
+            if (request !== cameraRequest) return;
+            live = true;
+            $("captureButton").disabled = false;
+            $("instructions").textContent =
+              current === "projector"
+                ? "Live preview ready. Capture a photo from the projector position."
+                : "Live preview ready. Capture a photo of the measurement area, or use the live camera video.";
             const actual = stream.getVideoTracks()[0].getSettings().deviceId;
             await refreshCameras();
+            if (request !== cameraRequest) return;
             if (actual) $("cameraSelect").value = actual;
-            say(
-              current === "measurement" && mode === "stream"
-                ? "Live measurement camera feed."
-                : "",
-            );
+            say("");
           } catch (e) {
-            stop();
-            images[current].style.display = "";
-            say("Camera error: " + e.message);
+            if (request === cameraRequest) {
+              stop();
+              say("Camera error: " + e.message);
+            }
           }
         }
 
@@ -982,27 +1075,23 @@
             e.target.value = "";
           }
         });
-        sourceButtons.projector.onclick = (event) => {
-          event.stopPropagation();
-          open("projector");
-        };
-        sourceButtons.measurement.onclick = (event) => {
-          event.stopPropagation();
-          open("measurement");
-        };
-        $("loadButton").onclick = () => $("fileInput").click();
-        $("cameraButton").onclick = () => startCamera("photo");
         $("liveStreamButton").onclick = () => {
-          if (liveMeasurement) {
-            stop();
-            images.measurement.style.display = "";
-            say("Live measurement stream stopped.");
-          } else {
-            startCamera("stream");
-          }
+          if (!live || current !== "measurement" || !video) return;
+          const pane = stage.querySelector('[data-kind="measurement"]');
+          pane.insertBefore(video, pane.querySelector(".tag"));
+          images.measurement.style.display = "none";
+          liveMeasurement = true;
+          sourceDescriptions.measurement = "Live camera stream";
+          updateSourceDescription("measurement", sourceDescriptions.measurement);
+          swap("measurement");
+          $("dialog").hidden = true;
+          $("instructions").textContent =
+            "Live measurement stream active. The measurement image and 3D profile update automatically.";
+          updateLiveMeasurement();
+          say("Live measurement camera feed.");
         };
         $("cameraSelect").onchange = () => {
-          if (live) startCamera(liveSourceMode);
+          startCamera();
         };
         $("captureButton").onclick = () => {
           if (!video?.videoWidth) return;
@@ -1014,12 +1103,11 @@
             current,
             c,
             current === "projector"
-              ? "Captured projector image"
+              ? "Captured photo"
               : "Captured photo",
           );
         };
         $("cancelButton").onclick = () => {
-          images[current].style.display = "";
           close();
         };
         $("featureCount").onchange = analyze;
